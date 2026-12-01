@@ -1,8 +1,8 @@
-# 🌄 TuriStar — Guía Turística Colaborativa de Hidalgo
+# TuriStar — Guía Turística Colaborativa de Hidalgo
 
 Plataforma web full-stack desarrollada con **ASP.NET Core Web API**, **SQL Server / Azure SQL** y **HTML5/CSS3/JavaScript** que permite descubrir, calificar, comentar y compartir destinos turísticos del estado de Hidalgo, México.
 
-🔗 **Aplicación desplegada en Azure:**  
+**Aplicación desplegada en Azure:**  
 `https://proyectogestorempleadosfer-gmbcddbpfehnc9c2.westcentralus-01.azurewebsites.net`
 
 ---
@@ -185,8 +185,8 @@ El frontend está integrado dentro de `wwwroot/` y configurado en `wwwroot/js/co
 
 | Integrante | Rol / Rama de Trabajo | GitHub |
 | :--- | :--- | :--- |
-| **Fernando Herrera** *(completa tu nombre completo)* | Desarrollo Full-Stack / `develop-fernando` | `@FernandoHerrera5876` |
-| **Noam** *(completa su nombre completo)* | Desarrollo / `develop-noam` | `@usuario_noam` |
+| **Bryan Fernando Herrera Monter** | Desarrollo Full-Stack / `develop-fernando` | `@FernandoHerrera5876` |
+| **Noam Jesús Nieto Gante** | Desarrollo / `develop-noam` | `@noamnieto43` |
 
 **Estrategia de control de versiones (Git Flow):**
 - `develop-fernando` y `develop-noam` → ramas individuales de desarrollo.
@@ -195,37 +195,3 @@ El frontend está integrado dentro de `wwwroot/` y configurado en `wwwroot/js/co
 - `main` → rama de producción final.
 
 ---
-
-## 11. Capturas del Sistema
-
-> Guarda tus capturas dentro de la carpeta **`Capturas/`** con estos nombres (o actualiza las rutas abajo) para que se visualicen automáticamente en GitHub.
-
-### Inicio de Sesión y Verificación por Correo
-![Login y Registro](Capturas/01_login_verificacion.png)
-
-### Pantalla de Inicio (Home)
-![Home TuriStar](Capturas/02_home.png)
-
-### Catálogo de Destinos (`Explorar`) con Buscador y Paginado
-![Explorar Destinos](Capturas/03_explorar.png)
-
-### Detalle del Destino, Favoritos y Reseñas con Fotos
-![Detalle del Destino](Capturas/04_detalle.png)
-
-### Agregar / Editar Destino (Validación de Imágenes)
-![Nuevo Destino](Capturas/05_nuevo_destino.png)
-
-### Mapa Interactivo de Hidalgo
-![Mapa de Destinos](Capturas/06_mapa.png)
-
-### Muro Global de Reseñas y Visor de Imágenes
-![Reseñas de la Comunidad](Capturas/07_resenas.png)
-
-### Perfil de Usuario y Edición de Reseñas
-![Perfil de Usuario](Capturas/08_perfil.png)
-
-### Panel de Estadísticas (Administrador)
-![Dashboard Gráficas](Capturas/09_dashboard.png)
-
-### Diseño Responsivo (Vista Móvil)
-![Vista Móvil](Capturas/10_movil.png)
