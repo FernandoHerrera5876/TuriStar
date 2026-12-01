@@ -1,7 +1,7 @@
 ﻿using Microsoft.AspNetCore.Mvc;
 using MiWebAPI.Data;
-using MiWebAPI.Helpers;
 using MiWebAPI.Models;
+using TuriStar.Helpers;
 
 namespace MiWebAPI.Controllers
 {
@@ -10,10 +10,12 @@ namespace MiWebAPI.Controllers
     public class ResenaController : ControllerBase
     {
         private readonly ResenaData _resenaData;
+        private readonly IConfiguration _config;
 
         public ResenaController(IConfiguration configuracion)
         {
             _resenaData = new ResenaData(configuracion);
+            _config = configuracion;
         }
 
         [HttpPost("registrar")]
@@ -24,7 +26,6 @@ namespace MiWebAPI.Controllers
             [FromForm] string comentario,
             [FromForm] List<IFormFile>? fotos = null)
         {
-            // Validar todas las imágenes antes de registrar la reseña en SQL
             if (fotos != null && fotos.Count > 0)
             {
                 foreach (var archivo in fotos)
@@ -51,25 +52,33 @@ namespace MiWebAPI.Controllers
             {
                 int idNuevaResena = Convert.ToInt32(respuesta.Objeto);
 
-                // Si el usuario subió fotos válidas, las guardamos localmente
                 if (fotos != null && fotos.Count > 0)
                 {
                     string rutaCarpeta = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "img", "resenas");
-                    if (!Directory.Exists(rutaCarpeta)) Directory.CreateDirectory(rutaCarpeta);
 
                     foreach (var archivo in fotos)
                     {
-                        string extension = Path.GetExtension(archivo.FileName).ToLowerInvariant();
-                        string nombreArchivo = Guid.NewGuid().ToString() + extension;
-                        string rutaFisica = Path.Combine(rutaCarpeta, nombreArchivo);
-
-                        using (var stream = new FileStream(rutaFisica, FileMode.Create))
+                        string urlGuardada;
+                        if (CloudStorageHelper.EstaHabilitado(_config))
                         {
-                            await archivo.CopyToAsync(stream);
+                            urlGuardada = await CloudStorageHelper.SubirImagenAsync(_config, archivo, "resenas");
+                        }
+                        else
+                        {
+                            if (!Directory.Exists(rutaCarpeta)) Directory.CreateDirectory(rutaCarpeta);
+                            string extension = Path.GetExtension(archivo.FileName).ToLowerInvariant();
+                            string nombreArchivo = Guid.NewGuid().ToString() + extension;
+                            string rutaFisica = Path.Combine(rutaCarpeta, nombreArchivo);
+
+                            using (var stream = new FileStream(rutaFisica, FileMode.Create))
+                            {
+                                await archivo.CopyToAsync(stream);
+                            }
+
+                            urlGuardada = $"/img/resenas/{nombreArchivo}";
                         }
 
-                        // Guardamos la URL en SQL
-                        await _resenaData.InsertarFotoResena(idNuevaResena, $"/img/resenas/{nombreArchivo}");
+                        await _resenaData.InsertarFotoResena(idNuevaResena, urlGuardada);
                     }
                 }
 
@@ -109,7 +118,6 @@ namespace MiWebAPI.Controllers
             [FromForm] List<string>? fotosEliminar = null,
             [FromForm] List<IFormFile>? fotosNuevas = null)
         {
-            // Validar todas las fotos nuevas antes de modificar texto o borrar fotos existentes
             if (fotosNuevas != null && fotosNuevas.Count > 0)
             {
                 foreach (var archivo in fotosNuevas)
@@ -138,7 +146,6 @@ namespace MiWebAPI.Controllers
 
             string rutaCarpeta = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "img", "resenas");
 
-            // 1. Eliminar las fotos marcadas por el usuario
             if (fotosEliminar != null && fotosEliminar.Count > 0)
             {
                 foreach (var url in fotosEliminar)
@@ -148,37 +155,52 @@ namespace MiWebAPI.Controllers
                     var resDel = await _resenaData.EliminarFotoResena(idResena, idUsuario, url.Trim());
                     if (resDel.IsSuccess)
                     {
-                        // Borrar archivo físico de forma segura solo dentro de wwwroot/img/resenas
-                        string nombreArchivo = Path.GetFileName(url.Trim());
-                        if (!string.IsNullOrWhiteSpace(nombreArchivo))
+                        if (CloudStorageHelper.EstaHabilitado(_config)
+                            && url.Trim().StartsWith("https://storage.googleapis.com/", StringComparison.OrdinalIgnoreCase))
                         {
-                            string rutaFisica = Path.Combine(rutaCarpeta, nombreArchivo);
-                            if (System.IO.File.Exists(rutaFisica))
+                            await CloudStorageHelper.EliminarImagenPorUrlAsync(_config, url.Trim());
+                        }
+                        else
+                        {
+                            string nombreArchivo = Path.GetFileName(url.Trim());
+                            if (!string.IsNullOrWhiteSpace(nombreArchivo))
                             {
-                                try { System.IO.File.Delete(rutaFisica); } catch { }
+                                string rutaFisica = Path.Combine(rutaCarpeta, nombreArchivo);
+                                if (System.IO.File.Exists(rutaFisica))
+                                {
+                                    try { System.IO.File.Delete(rutaFisica); } catch { }
+                                }
                             }
                         }
                     }
                 }
             }
 
-            // 2. Guardar las fotos nuevas válidas si el usuario seleccionó alguna
             if (fotosNuevas != null && fotosNuevas.Count > 0)
             {
-                if (!Directory.Exists(rutaCarpeta)) Directory.CreateDirectory(rutaCarpeta);
-
                 foreach (var archivo in fotosNuevas)
                 {
-                    string extension = Path.GetExtension(archivo.FileName).ToLowerInvariant();
-                    string nombreArchivo = Guid.NewGuid().ToString() + extension;
-                    string rutaFisica = Path.Combine(rutaCarpeta, nombreArchivo);
-
-                    using (var stream = new FileStream(rutaFisica, FileMode.Create))
+                    string urlGuardada;
+                    if (CloudStorageHelper.EstaHabilitado(_config))
                     {
-                        await archivo.CopyToAsync(stream);
+                        urlGuardada = await CloudStorageHelper.SubirImagenAsync(_config, archivo, "resenas");
+                    }
+                    else
+                    {
+                        if (!Directory.Exists(rutaCarpeta)) Directory.CreateDirectory(rutaCarpeta);
+                        string extension = Path.GetExtension(archivo.FileName).ToLowerInvariant();
+                        string nombreArchivo = Guid.NewGuid().ToString() + extension;
+                        string rutaFisica = Path.Combine(rutaCarpeta, nombreArchivo);
+
+                        using (var stream = new FileStream(rutaFisica, FileMode.Create))
+                        {
+                            await archivo.CopyToAsync(stream);
+                        }
+
+                        urlGuardada = $"/img/resenas/{nombreArchivo}";
                     }
 
-                    await _resenaData.InsertarFotoResena(idResena, $"/img/resenas/{nombreArchivo}");
+                    await _resenaData.InsertarFotoResena(idResena, urlGuardada);
                 }
             }
 
